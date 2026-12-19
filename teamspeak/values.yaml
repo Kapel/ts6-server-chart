@@ -71,14 +71,15 @@ mariadb:
 # Accept license via config
 licenseAccepted: true
 
-# Ingress for WebQuery (note: ServerQuery is telnet-based; consider TCP proxy or service exposure)
+# Ingress for the WebQuery HTTP/JSON API. The server listens on plain HTTP at
+# webquery.port; terminate TLS at the ingress controller or reverse proxy.
+# WebQuery has no browser UI: valid paths are /{serverId}/{command},
+# /byport/{port}/{command} and instance commands such as /version, so /
+# returns HTTP 400 "invalid path" by design.
 ingress:
   enabled: false
   className: ""
-  annotations:
-    # For TCP support in ingress-nginx: kubernetes.io/ingress.class: "nginx"
-    # nginx.ingress.kubernetes.io/backend-protocol: "TCP"
-    nginx.ingress.kubernetes.io/ssl-passthrough: "true"
+  annotations: { }
   hosts:
     - host: chart-example.local
       paths:
