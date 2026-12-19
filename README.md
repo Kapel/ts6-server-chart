@@ -15,7 +15,7 @@ This Helm chart deploys a stateful TeamSpeak 6 Server instance on Kubernetes. It
 - **Service** exposing voice (UDP), file transfer (TCP), and query (TCP) ports.
 - **ConfigMap/Secret** for server configuration (`tsserver.yaml`).
 - **Optional MariaDB** StatefulSet for external database (SQLite by default).
-- **Ingress** for secure query access (HTTP/TCP passthrough).
+- **Ingress** for the WebQuery HTTP/JSON API (TLS terminated at the ingress controller).
 - **NetworkPolicy** for traffic control.
 - **Init Container** for setup (directory creation, config copy).
 - **NOTES.txt** with post-install instructions.
@@ -116,11 +116,16 @@ helm upgrade my-teamspeak . -n teamspeak -f custom-values.yaml
 ### Accessing the Server
 
 - **Voice Connection**: Use TeamSpeak 6 client to connect to the service IP:9987 (UDP).
-- **Query/Admin**: Telnet to service IP:10080 (`telnet <IP> 10080`, then `login serveradmin <pass>`).
+- **WebQuery HTTP API**: Plain HTTP/JSON on port 10080. Paths are `/{serverId}/{command}`,
+  `/byport/{port}/{command}`, or instance commands such as `/version`
+  (`curl http://<IP>:10080/version`). Manage commands require an API key
+  (`x-api-key` header or `api-key` query parameter). There is no browser UI, so
+  `/` returns HTTP 400 by design. Terminate TLS in an ingress controller or
+  reverse proxy when exposing it; do not use TLS passthrough.
 - **Port Forward for Testing**:
   ```bash
-  kubectl port-forward svc/my-teamspeak 9987:9987/udp -n teamspeak
-  # Connect to localhost:9987
+  kubectl port-forward svc/my-teamspeak 9987:9987/udp 10080:10080 -n teamspeak
+  # Connect to localhost:9987; WebQuery at http://localhost:10080/version
   ```
 - **Logs**: `kubectl logs sts/my-teamspeak -n teamspeak -f`
 
